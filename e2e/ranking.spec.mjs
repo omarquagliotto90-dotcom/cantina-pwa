@@ -143,4 +143,31 @@ test.describe("Rilevanza", () => {
     const { migliore } = scegliImmagine(ostili, "Peroni", 'Marzemino "Montelungo"');
     expect(migliore.url).toContain("peroni-montelungo");
   });
+
+  test("una foto sotto soglia non nasconde quella buona sotto di lei", () => {
+    // Risultati veri del 17/12/2026 per un vino rimasto senza foto. La piu'
+    // pertinente (vinglou) e' sotto soglia; la foto ufficiale del produttore
+    // e' poco sotto in classifica ma la supera. Prima la soglia guardava solo
+    // la prima, e il risultato era "nessuna foto".
+    const veri = [
+      { imageUrl: "https://images.vivino.com/labels/gb7Ll3EWQHCq29Yj7fIVmQ.jpg",
+        title: "Krapež Red Classic | Vivino English" },
+      { imageUrl: "https://vinglou.it/wp-content/themes/yootheme/cache/4b/Vina-Krapez-Red-Classic-OK-4b615107.jpeg",
+        title: "RED CLASSIC | VIPAVA ZPG – VinGlou" },
+      { imageUrl: "https://vinakrapez.si/wp-content/uploads/2020/08/red_classic.png",
+        title: "2022 Red Classic - Vina Krapež" },
+      { imageUrl: "https://beta.finance.si/pics/cache_55/5549-Vina-Krapez-Red-classic-651ad93885064.jpg-widths/5549-Vina-Krapez-Red-classic-651ad93885064.jpg.480px.jpg",
+        title: "Red classic - Vina Krapež, Martin Krapež - oVinu.si" },
+    ];
+    const { migliore } = scegliImmagine(veri, "Vina Krapež", "Vipava Red Classic");
+    expect(migliore?.url).toBe("https://vinakrapez.si/wp-content/uploads/2020/08/red_classic.png");
+  });
+
+  test("se nessuna supera la soglia, nessuna foto", () => {
+    const sottoSoglia = [
+      { imageUrl: "https://vinglou.it/wp-content/themes/yootheme/cache/4b/Vina-Krapez-Red-Classic-OK-4b615107.jpeg",
+        title: "RED CLASSIC | VIPAVA ZPG – VinGlou" },
+    ];
+    expect(scegliImmagine(sottoSoglia, "Vina Krapež", "Vipava Red Classic").migliore).toBeNull();
+  });
 });

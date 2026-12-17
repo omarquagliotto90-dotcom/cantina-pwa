@@ -123,7 +123,14 @@ export function rilevanza(parole, url, titolo) {
  * Ordine: **prima la rilevanza, poi la qualita'**. Il punteggio dice quanto
  * l'immagine sembra uno scatto prodotto pulito, non se e' il vino giusto: da
  * solo, fra due foto egualmente pulite, sceglieva quella con l'URL piu'
- * fortunato. La soglia continua a valere sul punteggio.
+ * fortunato.
+ *
+ * **La soglia si applica PRIMA di scegliere, non al vincitore.** Fino al
+ * 17/12/2026 si prendeva il piu' pertinente e solo dopo si guardava se
+ * superava la soglia: se no, "nessuna foto", anche con una buona piu' in
+ * basso. Cosi' i Krapez restavano senza: la foto ufficiale di vinakrapez.si
+ * (punteggio 6) perdeva contro una di vinglou.it piu' pertinente ma sotto
+ * soglia (punteggio 1). `valutati` resta completo, serve ai log.
  */
 export function scegliImmagine(immagini, produttore, vino) {
   const salta   = /logo|icon|banner|avatar|flag|map|chart|graph/i;
@@ -143,7 +150,8 @@ export function scegliImmagine(immagini, produttore, vino) {
     .filter(i => i.punteggio !== null && i.rilevanza > 0 && estensione.test(i.url))
     .sort((a, b) => b.rilevanza - a.rilevanza || b.punteggio - a.punteggio);
 
-  return { parole, valutati, migliore: valutati[0] || null };
+  const migliore = valutati.find(i => i.punteggio >= SOGLIA_MINIMA) || null;
+  return { parole, valutati, migliore };
 }
 
 export default async function handler(req, res) {
