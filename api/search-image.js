@@ -131,11 +131,24 @@ export function rilevanza(parole, url, titolo) {
  * basso. Cosi' i Krapez restavano senza: la foto ufficiale di vinakrapez.si
  * (punteggio 6) perdeva contro una di vinglou.it piu' pertinente ma sotto
  * soglia (punteggio 1). `valutati` resta completo, serve ai log.
+ *
+ * **Deve nominare il vino, non basta la cantina.** Conseguenza del punto
+ * sopra, trovata il 18/12/2026: scendendo in classifica si arriva a foto che
+ * nominano solo il produttore. Per "Vipava Barbera" di Vina Krapež ha vinto
+ * un PNG di winerepublic.it (punteggio 6, rilevanza 2) il cui titolo diceva
+ * "Krapež" e basta: era il Curèna di Trerè, dalla stessa pagina
+ * dell'importatore. Una pagina che parla della cantina mostra anche gli altri
+ * vini, e i correlati. Prima del 17/12 questo filtro mancava lo stesso, ma
+ * vinceva solo se era il piu' pertinente in assoluto.
  */
 export function scegliImmagine(immagini, produttore, vino) {
   const salta   = /logo|icon|banner|avatar|flag|map|chart|graph/i;
   const estensione = /\.(jpg|jpeg|png|webp)(\?.*)?$/i;
   const parole  = parolePortanti(produttore, vino);
+  // Le parole del VINO che non sono anche del produttore: "Radica" nel nome
+  // di un vino di Vigneti Radica non dice quale vino sia.
+  const delProduttore = new Set(parolePortanti(produttore, ""));
+  const paroleVino = parolePortanti("", vino).filter(w => !delProduttore.has(w));
 
   const valutati = (immagini || [])
     .filter(i => i && i.imageUrl && !salta.test(i.imageUrl))
@@ -146,8 +159,11 @@ export function scegliImmagine(immagini, produttore, vino) {
       url: i.imageUrl,
       punteggio: punteggioImmagine(i.imageUrl),
       rilevanza: parole.length ? rilevanza(parole, i.imageUrl, i.title) : 1,
+      // Nomina il vino, non solo la cantina? Senza parole proprie del vino
+      // (nome tutto generico) non si puo' chiedere, e si lascia passare.
+      nominaIlVino: !paroleVino.length || rilevanza(paroleVino, i.imageUrl, i.title) > 0,
     }))
-    .filter(i => i.punteggio !== null && i.rilevanza > 0 && estensione.test(i.url))
+    .filter(i => i.punteggio !== null && i.rilevanza > 0 && i.nominaIlVino && estensione.test(i.url))
     .sort((a, b) => b.rilevanza - a.rilevanza || b.punteggio - a.punteggio);
 
   const migliore = valutati.find(i => i.punteggio >= SOGLIA_MINIMA) || null;

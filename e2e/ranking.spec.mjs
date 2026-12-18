@@ -163,6 +163,36 @@ test.describe("Rilevanza", () => {
     expect(migliore?.url).toBe("https://vinakrapez.si/wp-content/uploads/2020/08/red_classic.png");
   });
 
+  test("una foto che nomina solo la cantina non vince", () => {
+    // URL, punteggi e rilevanze veri dai log del 18/12/2026; i titoli sono
+    // ricostruiti (i log non li registrano) in modo da dare la stessa
+    // rilevanza. I due PNG di winerepublic.it erano altri vini — il primo il
+    // Curèna di Trerè — e il titolo nominava solo "Krapež".
+    const veri = [
+      { imageUrl: "https://www.vipavskadolina.si/files/12071/cache/c_prw/skupaj_c_prw.jpg",
+        title: "Vipava - Vina Krapež" },
+      { imageUrl: "https://winerepublic.it/wp-content/uploads/2026/10/Progetto-senza-titolo_20261013_190920_0000.png",
+        title: "Vina Krapež – Wine Republic" },
+      { imageUrl: "https://winerepublic.it/wp-content/uploads/2026/10/Progetto-senza-titolo_20261013_191836_0000.png",
+        title: "Vina Krapež – Wine Republic" },
+      { imageUrl: "https://winerepublic.it/wp-content/uploads/2024/07/malvaz.jpg",
+        title: "Vina Krapež – Wine Republic" },
+    ];
+    const { valutati, migliore } = scegliImmagine(veri, "Vina Krapež", "Vipava Barbera");
+    expect(valutati.map(v => v.url)).toEqual([veri[0].imageUrl]);
+    expect(migliore).toBeNull();
+  });
+
+  test("le parole del vino che sono anche della cantina non bastano", () => {
+    const foto = [{ imageUrl: "https://vignetiradica.it/wp-content/uploads/2022/11/vigneti-radica-tullum.png", title: "Vigneti Radica" }];
+    expect(scegliImmagine(foto, "Vigneti Radica", "Radica Bianco Metodo Classico Brut").migliore).toBeNull();
+  });
+
+  test("un vino dal nome tutto generico si accontenta della cantina", () => {
+    const foto = [{ imageUrl: "https://vignetiradica.it/wp-content/uploads/2022/11/vigneti-radica.png", title: "Vigneti Radica" }];
+    expect(scegliImmagine(foto, "Vigneti Radica", "Rosso").migliore?.url).toBe(foto[0].imageUrl);
+  });
+
   test("se nessuna supera la soglia, nessuna foto", () => {
     const sottoSoglia = [
       { imageUrl: "https://vinglou.it/wp-content/themes/yootheme/cache/4b/Vina-Krapez-Red-Classic-OK-4b615107.jpeg",
